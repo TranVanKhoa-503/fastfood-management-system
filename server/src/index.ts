@@ -4,6 +4,7 @@ import { connectDB } from './config/db.js';
 import { ENV } from './config/env.js';
 import apiRouter from './routes/index.js';
 import { errorHandler } from './middleware/errorHandler.js';
+import { ensureDefaultAccounts } from './controllers/auth.controller.js';
 
 const app = express();
 
@@ -27,6 +28,7 @@ app.get('/', (_req, res) => {
     version: '1.0.0',
     documentation: '/api/health',
     endpoints: [
+      '/api/auth',
       '/api/orders',
       '/api/customers',
       '/api/stores',
@@ -48,6 +50,7 @@ app.use(errorHandler);
 // Start server
 const startServer = async () => {
   await connectDB();
+  await ensureDefaultAccounts();
   const server = app.listen(ENV.PORT, ENV.HOST, () => {
     console.log(`[FastFood Server] Running at http://${ENV.HOST}:${ENV.PORT}`);
   });

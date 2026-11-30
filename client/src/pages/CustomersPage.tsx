@@ -4,8 +4,9 @@ import { CustomerList } from '../components/customers/CustomerList.js';
 import { CustomerFormModal } from '../components/customers/CustomerFormModal.js';
 import { CustomerDetailModal } from '../components/customers/CustomerDetailModal.js';
 import { Button } from '../components/common/Button.js';
+import { Modal } from '../components/common/Modal.js';
 import { Pagination } from '../components/common/Pagination.js';
-import { Plus, Search, RefreshCw } from 'lucide-react';
+import { Plus, Search, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useDebounce } from '../hooks/useDebounce.js';
 import api from '../lib/axios.js';
 import { useToast } from '../store/toastStore.js';
@@ -25,6 +26,8 @@ export const CustomersPage: React.FC = () => {
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingCustomer, setEditingCustomer] = useState<ICustomer | null>(null);
   const [viewCustomerId, setViewCustomerId] = useState<string | null>(null);
+  const [deletingCustomer, setDeletingCustomer] = useState<ICustomer | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const debouncedSearch = useDebounce(search, 350);
   const { addToast } = useToast();
@@ -55,15 +58,25 @@ export const CustomersPage: React.FC = () => {
     fetchCustomers();
   }, [fetchCustomers]);
 
-  const handleDeleteCustomer = async (cust: ICustomer) => {
-    if (!window.confirm(`Bạn có chắc chắn muốn xóa khách hàng "${cust.name}"?`)) return;
+  const handleDeleteCustomer = (cust: ICustomer) => {
+    setDeletingCustomer(cust);
+  };
 
+  const confirmDeleteCustomer = async () => {
+    if (!deletingCustomer) return;
+    setIsDeleting(true);
     try {
-      await api.delete(`/customers/${cust._id}`);
-      addToast('Xóa khách hàng thành công!', 'success');
+      const hasOrders = (deletingCustomer.orderCount || 0) > 0;
+      await api.delete(`/customers/${deletingCustomer._id}`, {
+        params: hasOrders ? { force: 'true' } : undefined,
+      });
+      addToast(`Đã xóa khách hàng "${deletingCustomer.name}" thành công!`, 'success');
+      setDeletingCustomer(null);
       fetchCustomers();
     } catch (err: any) {
       addToast(err.message || 'Lỗi khi xóa khách hàng', 'error');
+    } finally {
+      setIsDeleting(false);
     }
   };
 
@@ -163,6 +176,56 @@ export const CustomersPage: React.FC = () => {
           customerId={viewCustomerId}
           onClose={() => setViewCustomerId(null)}
         />
+      )}
+
+      {/* Confirm Delete Modal */}
+      {deletingCustomer && (
+        <Modal
+          isOpen={!!deletingCustomer}
+          onClose={() => !isDeleting && setDeletingCustomer(null)}
+          title="Xác nhận xóa Khách hàng"
+          subtitle={deletingCustomer.email}
+          maxWidth="sm"
+        >
+          <div className="space-y-4">
+            <div className="p-3.5 rounded-xl bg-rose-50 dark:bg-rose-950/40 border border-rose-200 dark:border-rose-800 flex items-start gap-3 text-xs text-rose-700 dark:text-rose-300">
+              <AlertTriangle className="w-5 h-5 shrink-0 text-rose-600 dark:text-rose-400 mt-0.5" />
+              <div className="space-y-1">
+                <p className="font-bold">
+                  Bạn có chắc chắn muốn xóa khách hàng &ldquo;{deletingCustomer.name}&rdquo;?
+                </p>
+                {(deletingCustomer.orderCount || 0) > 0 ? (
+                  <p>
+                    Khách hàng này đang có <strong>{deletingCustomer.orderCount} đơn hàng</strong>.
+                    Xác nhận xóa sẽ xóa kèm lịch sử đơn hàng, đánh giá và tài khoản đăng nhập liên
+                    quan.
+                  </p>
+                ) : (
+                  <p>Hành động này sẽ xóa vĩnh viễn hồ sơ và tài khoản đăng nhập của khách hàng.</p>
+                )}
+              </div>
+            </div>
+
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => setDeletingCustomer(null)}
+                disabled={isDeleting}
+              >
+                Hủy
+              </Button>
+              <Button
+                type="button"
+                variant="danger"
+                onClick={confirmDeleteCustomer}
+                isLoading={isDeleting}
+              >
+                Xác nhận xóa
+              </Button>
+            </div>
+          </div>
+        </Modal>
       )}
     </div>
   );

@@ -10,6 +10,7 @@ export interface OrderFilterParams {
   search?: string;
   status?: string;
   storeId?: string;
+  customerId?: string;
   startDate?: string;
   endDate?: string;
   page?: number;
@@ -27,6 +28,7 @@ export class OrderService {
       search,
       status,
       storeId,
+      customerId,
       startDate,
       endDate,
       page = 1,
@@ -51,6 +53,11 @@ export class OrderService {
     if (storeId && storeId !== 'all') {
       if (!mongoose.isValidObjectId(storeId)) throw new Error('Invalid store ID filter');
       query.storeId = new mongoose.Types.ObjectId(storeId);
+    }
+
+    if (customerId) {
+      if (!mongoose.isValidObjectId(customerId)) throw new Error('Invalid customer ID filter');
+      query.customerId = new mongoose.Types.ObjectId(customerId);
     }
 
     if (startDate || endDate) {
@@ -96,7 +103,7 @@ export class OrderService {
         page: safePage,
         limit: safeLimit,
         total,
-        totalPages: Math.ceil(total / Number(limit)),
+        totalPages: Math.ceil(total / safeLimit),
       },
     };
   }
@@ -163,7 +170,6 @@ export class OrderService {
       MenuItem.find({
         _id: { $in: data.items.map((item) => item.menuItemId) },
         isAvailable: true,
-        $or: [{ storeId: null }, { storeId: new mongoose.Types.ObjectId(data.storeId) }],
       }),
     ]);
     if (!customer) throw new Error('Customer not found');
@@ -201,9 +207,17 @@ export class OrderService {
       throw new Error('Order note must be 1000 characters or fewer');
     }
 
+    // Automatically claim an available shipper at the same store (if any)
+    const claimedShipper = await Shipper.findOneAndUpdate(
+      { storeId: new mongoose.Types.ObjectId(data.storeId), status: 'available' },
+      { $set: { status: 'busy' } },
+      { new: true }
+    );
+
     const order = new Order({
       customerId: new mongoose.Types.ObjectId(data.customerId),
       storeId: new mongoose.Types.ObjectId(data.storeId),
+      shipperId: claimedShipper ? claimedShipper._id : null,
       items: orderItems,
       subtotal,
       deliveryFee,
@@ -215,7 +229,14 @@ export class OrderService {
       statusHistory: [{ status: 'pending', at: new Date() }],
     });
 
-    await order.save();
+    try {
+      await order.save();
+    } catch (saveError) {
+      if (claimedShipper) {
+        await this.releaseShipperIfIdle(claimedShipper._id.toString());
+      }
+      throw saveError;
+    }
 
     // Increment customer's order count
     await Customer.findByIdAndUpdate(data.customerId, {
@@ -315,7 +336,6 @@ export class OrderService {
       return await this.getOrderById(orderId);
     }
     const previousShipperId = order.shipperId?.toString();
-    if (previousShipperId === shipper._id.toString()) return await this.getOrderById(orderId);
 
     // Claim the shipper atomically so two orders cannot reserve the same available driver.
     const claimedShipper = await Shipper.findOneAndUpdate(

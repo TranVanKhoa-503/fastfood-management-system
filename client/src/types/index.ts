@@ -1,3 +1,31 @@
+export type UserRole = 'customer' | 'admin';
+
+export interface IAuthUser {
+  id: string;
+  name: string;
+  email: string;
+  role: UserRole;
+  customerId?: string;
+  phone?: string;
+  address?: string;
+  totalSpent?: number;
+  orderCount?: number;
+  createdAt?: string;
+}
+
+export interface ILoginPayload {
+  email: string;
+  password: string;
+}
+
+export interface IRegisterPayload {
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  address: string;
+}
+
 export type OrderStatus =
   | 'pending'
   | 'confirmed'

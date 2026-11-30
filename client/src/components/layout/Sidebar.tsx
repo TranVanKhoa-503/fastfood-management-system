@@ -10,7 +10,9 @@ import {
   BarChart3,
   Settings,
   Flame,
+  LogOut,
 } from 'lucide-react';
+import { useAuth } from '../../store/authStore.js';
 
 interface SidebarProps {
   currentTab: string;
@@ -25,6 +27,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
   isOpen,
   onClose,
 }) => {
+  const { user, logout } = useAuth();
+  const initials = (user?.name || 'AD')
+    .split(' ')
+    .filter(Boolean)
+    .slice(-2)
+    .map((p) => p[0]?.toUpperCase())
+    .join('');
+
   const menuItems = [
     { id: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
     { id: 'orders', label: 'Quản lý đơn hàng', icon: ShoppingBag },
@@ -94,18 +104,28 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </nav>
 
         {/* User / Branch Footer */}
-        <div className="p-4 border-t border-slate-100 dark:border-slate-800">
+        <div className="p-4 border-t border-slate-100 dark:border-slate-800 space-y-2">
           <div className="flex items-center gap-3 p-2 rounded-xl bg-slate-50 dark:bg-slate-800/60 border border-slate-200/60 dark:border-slate-700/60">
-            <div className="w-9 h-9 rounded-lg bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-sm">
-              AD
+            <div className="w-9 h-9 rounded-lg bg-orange-100 dark:bg-orange-950/60 text-orange-600 dark:text-orange-400 flex items-center justify-center font-bold text-sm shrink-0">
+              {initials}
             </div>
             <div className="flex-1 min-w-0">
               <p className="text-xs font-bold text-slate-800 dark:text-white truncate">
-                Admin Master
+                {user?.name || 'Admin Master'}
               </p>
-              <p className="text-[11px] text-slate-400 truncate">HQ Manager</p>
+              <p className="text-[11px] text-slate-400 truncate">
+                {user?.email || 'HQ Manager'}
+              </p>
             </div>
           </div>
+          <button
+            type="button"
+            onClick={() => logout()}
+            className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl text-xs font-bold text-red-600 dark:text-red-400 bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:hover:bg-red-950/60 border border-red-200/70 dark:border-red-900/50 transition-colors cursor-pointer"
+          >
+            <LogOut className="w-4 h-4" />
+            <span>Đăng xuất</span>
+          </button>
         </div>
       </aside>
     </>

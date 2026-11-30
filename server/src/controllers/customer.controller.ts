@@ -2,6 +2,9 @@ import { Request, Response } from 'express';
 import mongoose from 'mongoose';
 import { Customer } from '../models/Customer.js';
 import { Order } from '../models/Order.js';
+import { Review } from '../models/Review.js';
+import { Shipper } from '../models/Shipper.js';
+import { User } from '../models/User.js';
 import { escapeRegex, parsePagination } from '../utils/query.js';
 
 export class CustomerController {
@@ -121,7 +124,16 @@ export class CustomerController {
       if (phone !== undefined) update.phone = String(phone).trim();
       if (address !== undefined) update.address = String(address).trim();
       if (Object.values(update).some((value) => !value)) {
-        return res.status(400).json({ success: false, message: 'Customer fields cannot be blank' });
+        return res.status(400).json({ success: false, message: 'Các trường thông tin khách hàng không được để trống.' });
+      }
+      if (update.email) {
+        const [emailConflictCustomer, emailConflictUser] = await Promise.all([
+          Customer.findOne({ email: update.email, _id: { $ne: id } }),
+          User.findOne({ email: update.email, customerId: { $ne: id } }),
+        ]);
+        if (emailConflictCustomer || emailConflictUser) {
+          return res.status(409).json({ success: false, message: 'Email này đã được sử dụng bởi tài khoản khác.' });
+        }
       }
       const customer = await Customer.findByIdAndUpdate(
         id,
@@ -130,11 +142,22 @@ export class CustomerController {
       );
 
       if (!customer) {
-        return res.status(404).json({ success: false, message: 'Customer not found' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy khách hàng.' });
+      }
+
+      // Keep linked User account in sync if name or email changed
+      const userSync: Record<string, string> = {};
+      if (update.name) userSync.name = update.name;
+      if (update.email) userSync.email = update.email;
+      if (Object.keys(userSync).length > 0) {
+        await User.findOneAndUpdate({ customerId: id }, { $set: userSync });
       }
 
       res.json({ success: true, data: customer });
     } catch (error: any) {
+      if (error?.code === 11000) {
+        return res.status(409).json({ success: false, message: 'Email này đã tồn tại trong hệ thống.' });
+      }
       res.status(400).json({ success: false, message: error.message });
     }
   }
@@ -142,20 +165,63 @@ export class CustomerController {
   static async deleteCustomer(req: Request, res: Response) {
     try {
       const { id } = req.params;
+      const force = req.query.force === 'true';
+
       if (!mongoose.isValidObjectId(id)) {
-        return res.status(400).json({ success: false, message: 'Invalid customer ID' });
+        return res.status(400).json({ success: false, message: 'ID khách hàng không hợp lệ.' });
       }
 
-      const existingOrders = await Order.exists({ customerId: id });
-      if (existingOrders) {
-        return res.status(409).json({ success: false, message: 'Customer has order history and cannot be deleted' });
-      }
-      const customer = await Customer.findByIdAndDelete(id);
+      const customer = await Customer.findById(id);
       if (!customer) {
-        return res.status(404).json({ success: false, message: 'Customer not found' });
+        return res.status(404).json({ success: false, message: 'Không tìm thấy khách hàng.' });
       }
 
-      res.json({ success: true, message: 'Customer deleted successfully' });
+      const customerOrders = await Order.find({ customerId: id }).select('_id shipperId status');
+      if (customerOrders.length > 0 && !force) {
+        return res.status(409).json({
+          success: false,
+          message: `Khách hàng đang có ${customerOrders.length} đơn hàng. Vui lòng xác nhận xóa kèm lịch sử đơn hàng.`,
+        });
+      }
+
+      if (customerOrders.length > 0) {
+        const orderIds = customerOrders.map((o) => o._id);
+        const affectedShipperIds = Array.from(
+          new Set(
+            customerOrders
+              .filter((o) => o.shipperId && !['delivered', 'cancelled'].includes(o.status))
+              .map((o) => o.shipperId!.toString())
+          )
+        );
+
+        await Promise.all([
+          Review.deleteMany({ $or: [{ customerId: id }, { orderId: { $in: orderIds } }] }),
+          Order.deleteMany({ customerId: id }),
+        ]);
+
+        // Release any shipper who no longer has active orders
+        for (const shipperId of affectedShipperIds) {
+          const remainingActive = await Order.countDocuments({
+            shipperId: new mongoose.Types.ObjectId(shipperId),
+            status: { $nin: ['delivered', 'cancelled'] },
+          });
+          if (remainingActive === 0) {
+            await Shipper.findOneAndUpdate(
+              { _id: shipperId, status: 'busy' },
+              { $set: { status: 'available' } }
+            );
+          }
+        }
+      } else {
+        await Review.deleteMany({ customerId: id });
+      }
+
+      await Promise.all([
+        Customer.findByIdAndDelete(id),
+        User.deleteOne({ customerId: id, role: 'customer' }),
+      ]);
+
+      res.json({ success: true, message: 'Xóa khách hàng thành công.' });
     } catch (error: any) {
       res.status(500).json({ success: false, message: error.message });
     }

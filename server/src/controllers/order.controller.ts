@@ -7,10 +7,15 @@ export class OrderController {
     try {
       const { search, status, storeId, startDate, endDate, page, limit, sortBy, sortOrder } =
         req.query;
+      const isCustomer = req.user?.role === 'customer';
+      if (isCustomer && !req.user?.customerId) {
+        return res.status(403).json({ success: false, message: 'Tài khoản khách hàng chưa được liên kết.' });
+      }
       const result = await OrderService.listOrders({
         search: search as string,
         status: status as string,
         storeId: storeId as string,
+        customerId: isCustomer ? req.user?.customerId : undefined,
         startDate: startDate as string,
         endDate: endDate as string,
         page: page ? Number(page) : 1,
@@ -27,6 +32,15 @@ export class OrderController {
   static async getOrderById(req: Request, res: Response) {
     try {
       const order = await OrderService.getOrderById(req.params.id);
+      if (req.user?.role === 'customer') {
+        const orderCustomerId =
+          typeof order.customerId === 'object' && order.customerId !== null && '_id' in order.customerId
+            ? String((order.customerId as any)._id)
+            : String(order.customerId);
+        if (!req.user.customerId || orderCustomerId !== req.user.customerId) {
+          return res.status(403).json({ success: false, message: 'Bạn không có quyền xem đơn hàng này.' });
+        }
+      }
       res.json({ success: true, data: order });
     } catch (error: any) {
       const invalidId = error.message === 'Invalid order ID';
@@ -36,7 +50,14 @@ export class OrderController {
 
   static async createOrder(req: Request, res: Response) {
     try {
-      const order = await OrderService.createOrder(req.body);
+      const payload = { ...req.body };
+      if (req.user?.role === 'customer') {
+        if (!req.user.customerId) {
+          return res.status(403).json({ success: false, message: 'Tài khoản khách hàng chưa được liên kết.' });
+        }
+        payload.customerId = req.user.customerId;
+      }
+      const order = await OrderService.createOrder(payload);
       res.status(201).json({ success: true, data: order });
     } catch (error: any) {
       res.status(400).json({ success: false, message: error.message });

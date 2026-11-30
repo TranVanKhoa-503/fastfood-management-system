@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { useTheme } from '../../store/themeStore.js';
 import { useToast } from '../../store/toastStore.js';
+import { useAuth } from '../../store/authStore.js';
 import { Button } from '../common/Button.js';
 import { Input } from '../common/Input.js';
 import {
@@ -17,6 +18,7 @@ import {
 export const SettingsView: React.FC = () => {
   const { theme, setTheme } = useTheme();
   const { addToast } = useToast();
+  const { user, logout } = useAuth();
   const [activeTab, setActiveTab] = useState<'general' | 'profile' | 'appearance' | 'notifications' | 'security'>('general');
 
   const defaults = {
@@ -275,22 +277,38 @@ export const SettingsView: React.FC = () => {
           </div>
         )}
 
-        {/* Security is intentionally described as unavailable until authentication exists. */}
+        {/* SECURITY TAB */}
         {activeTab === 'security' && (
           <div className="space-y-6 max-w-xl">
             <div>
-              <h3 className="text-base font-bold text-slate-900 dark:text-white">Bảo mật & Quyền truy cập</h3>
-              <p className="text-xs text-slate-400">Trạng thái chức năng bảo mật của phiên bản hiện tại</p>
+              <h3 className="text-base font-bold text-slate-900 dark:text-white">Bảo mật &amp; Quyền truy cập</h3>
+              <p className="text-xs text-slate-400">Trạng thái xác thực JWT và phân quyền vai trò của hệ thống</p>
             </div>
 
-            <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-              <div>
-                <p className="text-xs font-bold text-slate-900 dark:text-white">Đăng nhập, đổi mật khẩu và 2FA</p>
-                <p className="text-[11px] text-slate-400">Chưa khả dụng vì phiên bản này chưa có mô-đun tài khoản và xác thực phía máy chủ.</p>
+            <div className="space-y-3">
+              <div className="p-4 rounded-xl bg-emerald-50/70 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/70 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Xác thực JWT + Mã hóa mật khẩu bcryptjs</p>
+                  <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5">
+                    Đang đăng nhập với vai trò <strong className="uppercase text-emerald-700 dark:text-emerald-300">{user?.role || 'admin'}</strong> ({user?.email}).
+                  </p>
+                </div>
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-emerald-600 text-white shrink-0">
+                  Đang hoạt động
+                </span>
               </div>
-              <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-slate-200 dark:bg-slate-700 text-slate-600 dark:text-slate-300">
-                Chưa triển khai
-              </span>
+
+              <div className="p-4 rounded-xl bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+                <div>
+                  <p className="text-xs font-bold text-slate-900 dark:text-white">Phiên đăng nhập hiện tại</p>
+                  <p className="text-[11px] text-slate-400 mt-0.5">
+                    Đăng xuất sẽ xóa JWT token khỏi trình duyệt và đưa bạn về màn hình đăng nhập.
+                  </p>
+                </div>
+                <Button variant="danger" size="sm" onClick={() => logout()}>
+                  Đăng xuất
+                </Button>
+              </div>
             </div>
           </div>
         )}

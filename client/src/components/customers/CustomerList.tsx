@@ -54,7 +54,7 @@ export const CustomerList: React.FC<CustomerListProps> = ({
               <th className="px-4 py-3.5 text-center">Số đơn</th>
               <th className="px-4 py-3.5 text-right">Tổng chi tiêu</th>
               <th className="px-4 py-3.5">Ngày tham gia</th>
-              <th className="px-4 py-3.5 text-right">Hành động</th>
+              <th className="px-4 py-3.5 text-right sticky right-0 bg-slate-50 dark:bg-slate-800/95">Hành động</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100 dark:divide-slate-800 text-slate-800 dark:text-slate-200">
@@ -114,25 +114,31 @@ export const CustomerList: React.FC<CustomerListProps> = ({
                 </td>
 
                 {/* Actions */}
-                <td className="px-4 py-3.5 text-right">
+                <td className="px-4 py-3.5 text-right sticky right-0 bg-white dark:bg-slate-900">
                   <div className="flex items-center justify-end gap-1.5">
                     <button
+                      type="button"
                       onClick={() => onView(cust)}
                       title="Xem lịch sử đơn hàng"
+                      aria-label={`Xem lịch sử đơn hàng của ${cust.name}`}
                       className="p-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-600 dark:text-slate-300 transition-colors cursor-pointer"
                     >
                       <Eye className="w-3.5 h-3.5" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => onEdit(cust)}
                       title="Sửa thông tin"
+                      aria-label={`Sửa thông tin ${cust.name}`}
                       className="p-1.5 rounded-lg bg-orange-50 hover:bg-orange-100 dark:bg-orange-950/40 dark:hover:bg-orange-900/60 text-orange-600 dark:text-orange-400 transition-colors cursor-pointer"
                     >
                       <Edit2 className="w-3.5 h-3.5" />
                     </button>
                     <button
+                      type="button"
                       onClick={() => onDelete(cust)}
                       title="Xóa khách hàng"
+                      aria-label={`Xóa khách hàng ${cust.name}`}
                       className="p-1.5 rounded-lg bg-rose-50 hover:bg-rose-100 dark:bg-rose-950/40 dark:hover:bg-rose-900/60 text-rose-600 dark:text-rose-400 transition-colors cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />

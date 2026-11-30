@@ -36,7 +36,165 @@
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
     min-height: 100vh;
+    overflow-x: clip;
     transition: background-color 0.3s ease, color 0.3s ease;
+  }
+
+  ::selection {
+    background-color: rgba(234, 88, 12, 0.22);
+    color: inherit;
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: var(--primary);
+  }
+}
+
+/* Tabular numerals for prices, counters & badges */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Purposeful FastFood Motion Primitives */
+@keyframes ff-card-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ff-cart-pop {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(1.22);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes ff-cart-item-in {
+  from {
+    opacity: 0;
+    transform: translateX(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes ff-modal-in {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes ff-drawer-up {
+  from {
+    opacity: 0.4;
+    transform: translateY(28px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ff-sheen-sweep {
+  from {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+
+.ff-card-enter {
+  animation: ff-card-enter 280ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ff-cart-pop {
+  animation: ff-cart-pop 320ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ff-cart-item-in {
+  animation: ff-cart-item-in 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ff-modal-in {
+  animation: ff-modal-in 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ff-drawer-up {
+  animation: ff-drawer-up 260ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.ff-cta-btn {
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 10px 24px -8px rgba(234, 88, 12, 0.45);
+  transition: transform 150ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    filter 180ms ease;
+}
+
+.ff-cta-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgba(255, 255, 255, 0.28),
+    transparent
+  );
+  transform: translateX(-140%) skewX(-20deg);
+  pointer-events: none;
+}
+
+.ff-cta-btn:not(:disabled):hover {
+  box-shadow: 0 14px 28px -8px rgba(220, 38, 38, 0.5);
+  filter: brightness(1.03);
+}
+
+.ff-cta-btn:not(:disabled):hover::after {
+  animation: ff-sheen-sweep 700ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ff-cta-btn:not(:disabled):active {
+  transform: scale(0.985);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ff-card-enter,
+  .ff-cart-pop,
+  .ff-cart-item-in,
+  .ff-modal-in,
+  .ff-drawer-up {
+    animation: none !important;
+  }
+
+  .ff-cta-btn::after {
+    display: none;
+  }
+
+  .ff-cta-btn:not(:disabled):active {
+    transform: none;
   }
 }
 

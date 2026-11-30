@@ -23,4 +23,8 @@ export const ENV = {
   MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/fastfood_db',
   NODE_ENV: process.env.NODE_ENV || 'development',
   CLIENT_URL: clientOrigin,
+  JWT_SECRET: process.env.JWT_SECRET || 'fastfood_dev_jwt_secret_change_in_prod_2026',
+  JWT_EXPIRES_IN: process.env.JWT_EXPIRES_IN || '7d',
+  DEFAULT_ADMIN_EMAIL: process.env.DEFAULT_ADMIN_EMAIL || 'admin@fastfood.vn',
+  DEFAULT_ADMIN_PASSWORD: process.env.DEFAULT_ADMIN_PASSWORD || 'Admin@123',
 };

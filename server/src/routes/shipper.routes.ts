@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { ShipperController } from '../controllers/shipper.controller.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+router.use(requireAuth, requireAdmin);
 
 router.get('/', ShipperController.getShippers);
 router.post('/', ShipperController.createShipper);

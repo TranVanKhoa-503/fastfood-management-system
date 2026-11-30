@@ -102,7 +102,9 @@ export class ReviewController {
 
   static async createReview(req: Request, res: Response) {
     try {
-      const { orderId, customerId, storeId, rating, comment } = req.body;
+      const { orderId, storeId, rating, comment } = req.body;
+      const customerId =
+        req.user?.role === 'customer' ? req.user.customerId : req.body.customerId;
 
       if (!orderId || !customerId || !storeId || !rating) {
         return res.status(400).json({

@@ -1,7 +1,10 @@
 import { Router } from 'express';
 import { AnalyticsController } from '../controllers/analytics.controller.js';
+import { requireAdmin, requireAuth } from '../middleware/auth.js';
 
 const router = Router();
+
+router.use(requireAuth, requireAdmin);
 
 router.get('/overview', AnalyticsController.getOverview);
 router.get('/daily-revenue', AnalyticsController.getDailyRevenue);

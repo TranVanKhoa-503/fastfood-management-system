@@ -6,6 +6,7 @@ import { MenuItem } from '../models/MenuItem.js';
 import { Shipper } from '../models/Shipper.js';
 import { Order, OrderStatus, PaymentMethod } from '../models/Order.js';
 import { Review } from '../models/Review.js';
+import { ensureDefaultAccounts } from '../controllers/auth.controller.js';
 
 dotenv.config();
 
@@ -453,6 +454,8 @@ export const seedDatabase = async () => {
 
     const createdReviews = await Review.insertMany(reviewsToInsert);
     console.log(`[Seed] Inserted ${createdReviews.length} customer reviews.`);
+
+    await ensureDefaultAccounts();
 
     console.log('✅ [Seed] Database seeded successfully!');
   } catch (error) {

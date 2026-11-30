@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Download } from 'lucide-react';
 import { Button } from '../common/Button.js';
 import { useToast } from '../../store/toastStore.js';
+import api from '../../lib/axios.js';
 
 interface ExportCSVButtonProps {
   search?: string;
@@ -24,19 +25,19 @@ export const ExportCSVButton: React.FC<ExportCSVButtonProps> = ({
   const handleExport = async () => {
     setExporting(true);
     try {
-      const params = new URLSearchParams();
-      if (search) params.append('search', search);
-      if (status && status !== 'all') params.append('status', status);
-      if (storeId && storeId !== 'all') params.append('storeId', storeId);
-      if (startDate) params.append('startDate', startDate);
-      if (endDate) params.append('endDate', endDate);
+      const params: Record<string, string> = {};
+      if (search) params.search = search;
+      if (status && status !== 'all') params.status = status;
+      if (storeId && storeId !== 'all') params.storeId = storeId;
+      if (startDate) params.startDate = startDate;
+      if (endDate) params.endDate = endDate;
 
-      const url = `/api/orders/export/csv?${params.toString()}`;
-      
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('Không thể xuất file CSV');
-      
-      const blob = await res.blob();
+      const res = await api.get('/orders/export/csv', {
+        params,
+        responseType: 'blob',
+      });
+
+      const blob = new Blob([res.data], { type: 'text/csv;charset=utf-8;' });
       const downloadUrl = window.URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = downloadUrl;

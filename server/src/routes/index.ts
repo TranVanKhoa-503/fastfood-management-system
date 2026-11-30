@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import mongoose from 'mongoose';
+import authRoutes from './auth.routes.js';
 import orderRoutes from './order.routes.js';
 import customerRoutes from './customer.routes.js';
 import storeRoutes from './store.routes.js';
@@ -10,6 +11,7 @@ import analyticsRoutes from './analytics.routes.js';
 
 const apiRouter = Router();
 
+apiRouter.use('/auth', authRoutes);
 apiRouter.use('/orders', orderRoutes);
 apiRouter.use('/customers', customerRoutes);
 apiRouter.use('/stores', storeRoutes);
